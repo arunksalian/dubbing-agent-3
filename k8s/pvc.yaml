@@ -1,0 +1,25 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shared-audio-pvc
+  namespace: dubbing
+spec:
+  accessModes:
+    - ReadWriteMany   # All pods need concurrent access (use NFS or cloud storage class)
+  resources:
+    requests:
+      storage: 100Gi
+  storageClassName: standard   # Replace with your cluster's RWX storage class
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: model-cache-pvc
+  namespace: dubbing
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 50Gi
+  storageClassName: standard

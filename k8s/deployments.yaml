@@ -1,0 +1,359 @@
+# ─────────────────────────────────────────────
+# Audio Segmentation Service
+# ─────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audio-segmentation-service
+  namespace: dubbing
+  labels:
+    app: audio-segmentation-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: audio-segmentation-service
+  template:
+    metadata:
+      labels:
+        app: audio-segmentation-service
+    spec:
+      containers:
+        - name: audio-segmentation-service
+          image: dubbing/audio-segmentation-service:latest
+          ports:
+            - containerPort: 8001
+          env:
+            - name: SHARED_AUDIO_DIR
+              value: /shared/audio
+          volumeMounts:
+            - name: shared-audio
+              mountPath: /shared/audio
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "500m"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8001
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      volumes:
+        - name: shared-audio
+          persistentVolumeClaim:
+            claimName: shared-audio-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: audio-segmentation-service
+  namespace: dubbing
+spec:
+  selector:
+    app: audio-segmentation-service
+  ports:
+    - port: 8001
+      targetPort: 8001
+---
+# ─────────────────────────────────────────────
+# Speech Translation Service
+# ─────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: speech-translation-service
+  namespace: dubbing
+  labels:
+    app: speech-translation-service
+spec:
+  replicas: 1   # GPU resource — scale based on available GPUs
+  selector:
+    matchLabels:
+      app: speech-translation-service
+  template:
+    metadata:
+      labels:
+        app: speech-translation-service
+    spec:
+      containers:
+        - name: speech-translation-service
+          image: dubbing/speech-translation-service:latest
+          ports:
+            - containerPort: 8002
+          env:
+            - name: SHARED_AUDIO_DIR
+              value: /shared/audio
+            - name: HF_HOME
+              value: /model_cache
+            - name: WHISPER_MODEL
+              value: large-v3
+            - name: INDICTRANS_MODEL
+              value: ai4bharat/indictrans2-en-indic-1B
+          volumeMounts:
+            - name: shared-audio
+              mountPath: /shared/audio
+            - name: model-cache
+              mountPath: /model_cache
+          resources:
+            requests:
+              memory: "8Gi"
+              cpu: "2"
+            limits:
+              memory: "16Gi"
+              cpu: "4"
+              # nvidia.com/gpu: "1"  # Uncomment for GPU
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: 120
+            periodSeconds: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8002
+            initialDelaySeconds: 60
+            periodSeconds: 30
+      volumes:
+        - name: shared-audio
+          persistentVolumeClaim:
+            claimName: shared-audio-pvc
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: model-cache-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: speech-translation-service
+  namespace: dubbing
+spec:
+  selector:
+    app: speech-translation-service
+  ports:
+    - port: 8002
+      targetPort: 8002
+---
+# ─────────────────────────────────────────────
+# Voice Cloning Service
+# ─────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: voice-cloning-service
+  namespace: dubbing
+  labels:
+    app: voice-cloning-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: voice-cloning-service
+  template:
+    metadata:
+      labels:
+        app: voice-cloning-service
+    spec:
+      containers:
+        - name: voice-cloning-service
+          image: dubbing/voice-cloning-service:latest
+          ports:
+            - containerPort: 8003
+          env:
+            - name: SHARED_AUDIO_DIR
+              value: /shared/audio
+            - name: TTS_HOME
+              value: /model_cache/tts
+          volumeMounts:
+            - name: shared-audio
+              mountPath: /shared/audio
+            - name: model-cache
+              mountPath: /model_cache
+          resources:
+            requests:
+              memory: "8Gi"
+              cpu: "2"
+            limits:
+              memory: "16Gi"
+              cpu: "4"
+              # nvidia.com/gpu: "1"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8003
+            initialDelaySeconds: 180
+            periodSeconds: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8003
+            initialDelaySeconds: 120
+            periodSeconds: 30
+      volumes:
+        - name: shared-audio
+          persistentVolumeClaim:
+            claimName: shared-audio-pvc
+        - name: model-cache
+          persistentVolumeClaim:
+            claimName: model-cache-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: voice-cloning-service
+  namespace: dubbing
+spec:
+  selector:
+    app: voice-cloning-service
+  ports:
+    - port: 8003
+      targetPort: 8003
+---
+# ─────────────────────────────────────────────
+# Audio Assembly Service
+# ─────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audio-assembly-service
+  namespace: dubbing
+  labels:
+    app: audio-assembly-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: audio-assembly-service
+  template:
+    metadata:
+      labels:
+        app: audio-assembly-service
+    spec:
+      containers:
+        - name: audio-assembly-service
+          image: dubbing/audio-assembly-service:latest
+          ports:
+            - containerPort: 8004
+          env:
+            - name: SHARED_AUDIO_DIR
+              value: /shared/audio
+          volumeMounts:
+            - name: shared-audio
+              mountPath: /shared/audio
+          resources:
+            requests:
+              memory: "256Mi"
+              cpu: "250m"
+            limits:
+              memory: "512Mi"
+              cpu: "1"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8004
+            initialDelaySeconds: 10
+            periodSeconds: 30
+      volumes:
+        - name: shared-audio
+          persistentVolumeClaim:
+            claimName: shared-audio-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: audio-assembly-service
+  namespace: dubbing
+spec:
+  selector:
+    app: audio-assembly-service
+  ports:
+    - port: 8004
+      targetPort: 8004
+---
+# ─────────────────────────────────────────────
+# Orchestration Service
+# ─────────────────────────────────────────────
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orchestration-service
+  namespace: dubbing
+  labels:
+    app: orchestration-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: orchestration-service
+  template:
+    metadata:
+      labels:
+        app: orchestration-service
+    spec:
+      containers:
+        - name: orchestration-service
+          image: dubbing/orchestration-service:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: SHARED_AUDIO_DIR
+              value: /shared/audio
+            - name: SEGMENTATION_SERVICE_URL
+              value: http://audio-segmentation-service:8001
+            - name: TRANSLATION_SERVICE_URL
+              value: http://speech-translation-service:8002
+            - name: VOICE_CLONING_SERVICE_URL
+              value: http://voice-cloning-service:8003
+            - name: ASSEMBLY_SERVICE_URL
+              value: http://audio-assembly-service:8004
+            - name: MAX_CONCURRENT_SEGMENTS
+              value: "4"
+          volumeMounts:
+            - name: shared-audio
+              mountPath: /shared/audio
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "500m"
+            limits:
+              memory: "1Gi"
+              cpu: "1"
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: shared-audio
+          persistentVolumeClaim:
+            claimName: shared-audio-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orchestration-service
+  namespace: dubbing
+spec:
+  selector:
+    app: orchestration-service
+  type: LoadBalancer  # Expose externally
+  ports:
+    - port: 80
+      targetPort: 8000

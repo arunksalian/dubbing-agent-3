@@ -1,0 +1,16 @@
+fastapi==0.111.0
+uvicorn[standard]==0.29.0
+python-multipart==0.0.9
+pydantic==2.7.1
+torch==2.3.0
+torchaudio==2.3.0
+openai-whisper==20240930
+transformers==4.40.2
+sentencepiece==0.2.0
+sacremoses==0.1.1
+indic-nlp-library==0.92
+IndicTransTokenizer @ git+https://github.com/VarunGumma/IndicTransTokenizer.git
+numpy==1.26.4
+soundfile==0.12.1
+librosa==0.10.2
+accelerate==0.30.1
